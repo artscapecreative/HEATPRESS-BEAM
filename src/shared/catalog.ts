@@ -1,0 +1,396 @@
+import type { ArtworkItem, JobMapping, PlacementPreset, PlatenTemplate, PressId, PressState, ProjectorCalibration } from '../types.ts';
+
+export const PLATEN_TEMPLATES: PlatenTemplate[] = [
+  {
+    id: '16x20',
+    name: '16" × 20" Standard Apparel',
+    shortLabel: '16×20"',
+    widthIn: 16,
+    heightIn: 20,
+    cornerRadiusIn: 0.75,
+    description: 'Full front & back tees, hoodies, sweatshirts',
+  },
+  {
+    id: '15x15',
+    name: '15" × 15" Square Clamshell',
+    shortLabel: '15×15"',
+    widthIn: 15,
+    heightIn: 15,
+    cornerRadiusIn: 0.5,
+    description: 'Standard compact heat press bed',
+  },
+  {
+    id: '16x16',
+    name: '16" × 16" Auto-Open Press',
+    shortLabel: '16×16"',
+    widthIn: 16,
+    heightIn: 16,
+    cornerRadiusIn: 0.65,
+    description: 'Stahls Hotronix / Fusion square layout',
+  },
+  {
+    id: '11x15',
+    name: '11" × 15" Youth & Women’s',
+    shortLabel: '11×15"',
+    widthIn: 11,
+    heightIn: 15,
+    cornerRadiusIn: 0.5,
+    description: 'Smaller garments, youth tees, tote bags',
+  },
+  {
+    id: '6x10',
+    name: '6" × 10" Sleeve & Leg',
+    shortLabel: '6×10"',
+    widthIn: 6,
+    heightIn: 10,
+    cornerRadiusIn: 0.35,
+    description: 'Long sleeves, fleece joggers, pant legs',
+  },
+  {
+    id: '6x6',
+    name: '6" × 6" Left Chest / Pocket',
+    shortLabel: '6×6"',
+    widthIn: 6,
+    heightIn: 6,
+    cornerRadiusIn: 0.25,
+    description: 'Pocket tees, chest crests, collar tags',
+  },
+  {
+    id: 'custom',
+    name: 'Custom Platen Size',
+    shortLabel: 'Custom',
+    widthIn: 16,
+    heightIn: 20,
+    cornerRadiusIn: 0.5,
+    description: 'Enter exact measured bed width & height',
+  },
+];
+
+export const PLACEMENT_PRESETS: PlacementPreset[] = [
+  {
+    id: 'full_front',
+    label: 'Full Front',
+    shortLabel: 'Full Front',
+    defaultWidthIn: 11.5,
+    description: '3.25" down from collar seam, centered horizontally',
+    getOffset: (platen) => ({
+      xIn: 0,
+      yIn: Math.min(3.25, platen.heightIn * 0.16),
+      widthIn: Math.min(11.5, platen.widthIn - 2.5),
+    }),
+  },
+  {
+    id: 'left_chest',
+    label: 'Left Chest',
+    shortLabel: 'Left Chest',
+    defaultWidthIn: 3.75,
+    description: 'Wearer’s left: 3.75" right of center, 3.25" down',
+    getOffset: (platen) => ({
+      xIn: platen.widthIn >= 10 ? 3.75 : 0,
+      yIn: Math.min(3.25, platen.heightIn * 0.18),
+      widthIn: Math.min(3.75, platen.widthIn - 1.5),
+    }),
+  },
+  {
+    id: 'right_chest',
+    label: 'Right Chest',
+    shortLabel: 'Right Chest',
+    defaultWidthIn: 3.75,
+    description: 'Wearer’s right: 3.75" left of center, 3.25" down',
+    getOffset: (platen) => ({
+      xIn: platen.widthIn >= 10 ? -3.75 : 0,
+      yIn: Math.min(3.25, platen.heightIn * 0.18),
+      widthIn: Math.min(3.75, platen.widthIn - 1.5),
+    }),
+  },
+  {
+    id: 'center_chest',
+    label: 'Center Chest',
+    shortLabel: 'Ctr Chest',
+    defaultWidthIn: 8.5,
+    description: 'Medium front mark, 3.5" down from collar',
+    getOffset: (platen) => ({
+      xIn: 0,
+      yIn: Math.min(3.5, platen.heightIn * 0.18),
+      widthIn: Math.min(8.5, platen.widthIn - 3),
+    }),
+  },
+  {
+    id: 'full_back',
+    label: 'Full Back',
+    shortLabel: 'Full Back',
+    defaultWidthIn: 12.5,
+    description: 'Large back print, 4.0" down from back neck seam',
+    getOffset: (platen) => ({
+      xIn: 0,
+      yIn: Math.min(4.0, platen.heightIn * 0.2),
+      widthIn: Math.min(12.5, platen.widthIn - 2.0),
+    }),
+  },
+  {
+    id: 'upper_back',
+    label: 'Upper Back / Locker',
+    shortLabel: 'Upper Back',
+    defaultWidthIn: 4.5,
+    description: '2.25" down from back collar, centered',
+    getOffset: (platen) => ({
+      xIn: 0,
+      yIn: Math.min(2.25, platen.heightIn * 0.14),
+      widthIn: Math.min(4.5, platen.widthIn - 2.0),
+    }),
+  },
+  {
+    id: 'sleeve',
+    label: 'Sleeve / Cuff',
+    shortLabel: 'Sleeve',
+    defaultWidthIn: 3.5,
+    description: 'Centered across sleeve platen, 2.0" down',
+    getOffset: (platen) => ({
+      xIn: 0,
+      yIn: Math.min(2.0, platen.heightIn * 0.2),
+      widthIn: Math.min(3.5, platen.widthIn - 1.5),
+    }),
+  },
+  {
+    id: 'center_exact',
+    label: 'Exact Center',
+    shortLabel: 'Center',
+    defaultWidthIn: 9.0,
+    description: 'Dead-center X & Y on platen bed',
+    getOffset: (platen, artHeightIn) => ({
+      xIn: 0,
+      yIn: Math.max(0.5, (platen.heightIn - artHeightIn) / 2),
+      widthIn: Math.min(9.0, platen.widthIn - 3),
+    }),
+  },
+];
+
+export const INITIAL_ARTWORKS: ArtworkItem[] = [
+  {
+    id: 'art-coastal-roasters',
+    name: 'Coastal Roasters Full Front.png',
+    url: '/src/assets/images/transfer_retro_sun_1798654305577.jpg',
+    aspectRatio: 0.75,
+    defaultWidthIn: 11,
+    defaultPresetId: 'full_front',
+    category: 'Full Front',
+    source: 'sample',
+    createdAt: '2026-12-28T10:00:00.000Z',
+    notes: 'DTF UltraColor — 310°F, 12s, Hot Peel',
+  },
+  {
+    id: 'art-pine-crest',
+    name: 'Timberline Crest Left Chest.png',
+    url: '/src/assets/images/transfer_crest_pine_1798654304823.jpg',
+    aspectRatio: 1,
+    defaultWidthIn: 3.75,
+    defaultPresetId: 'left_chest',
+    category: 'Left Chest',
+    source: 'sample',
+    createdAt: '2026-12-28T10:05:00.000Z',
+    notes: 'DTF Left Chest — 3.75" wide, 3.25" collar drop',
+  },
+  {
+    id: 'art-varsity-back',
+    name: 'Athletic Division Back.png',
+    url: '/src/assets/images/transfer_varsity_back_1798654306065.jpg',
+    aspectRatio: 1.333,
+    defaultWidthIn: 12.25,
+    defaultPresetId: 'full_back',
+    category: 'Full Back',
+    source: 'sample',
+    createdAt: '2026-12-28T10:10:00.000Z',
+    notes: 'Full Back Emblem — 4.0" collar drop, firm pressure',
+  },
+];
+
+export const INITIAL_JOB_MAPPINGS: JobMapping[] = [
+  {
+    id: 'job-so-1042',
+    code: 'YP-JOB:SO-1042',
+    orderNumber: 'SO-1042',
+    customerName: 'Coastal Roasters Supply',
+    jobTitle: '48× Heavyweight Tees — Front + Left Chest',
+    garmentSummary: 'Gildan 5000 / Bella+Canvas 3001 · Black & Navy',
+    source: 'yoprint_sample',
+    createdAt: '2026-12-29T08:30:00.000Z',
+    files: [
+      {
+        id: 'file-1042-front',
+        name: 'SO1042_FullFront_11in.png',
+        type: 'production_file',
+        url: '/src/assets/images/transfer_retro_sun_1798654305577.jpg',
+        aspectRatio: 0.75,
+        presetId: 'full_front',
+        widthIn: 11,
+        notes: 'Production DTF · 3.25" down from collar',
+      },
+      {
+        id: 'file-1042-lc',
+        name: 'SO1042_LeftChest_Crest_3.75in.png',
+        type: 'production_file',
+        url: '/src/assets/images/transfer_crest_pine_1798654304823.jpg',
+        aspectRatio: 1,
+        presetId: 'left_chest',
+        widthIn: 3.75,
+        notes: 'Staff apron & zip hoodie left chest run',
+      },
+      {
+        id: 'file-1042-back',
+        name: 'SO1042_BackEmblem_12in.png',
+        type: 'mockup',
+        url: '/src/assets/images/transfer_varsity_back_1798654306065.jpg',
+        aspectRatio: 1.333,
+        presetId: 'full_back',
+        widthIn: 12,
+        notes: 'Proof mockup reference for optional back print',
+      },
+    ],
+  },
+  {
+    id: 'job-so-1048',
+    code: 'YP-JOB:SO-1048',
+    orderNumber: 'SO-1048',
+    customerName: 'Timberline Trail Crew',
+    jobTitle: '24× Hoodies — Left Chest Crest + Back',
+    garmentSummary: 'Independent IND4000 · Forest Green',
+    source: 'yoprint_sample',
+    createdAt: '2026-12-29T11:15:00.000Z',
+    files: [
+      {
+        id: 'file-1048-lc',
+        name: 'SO1048_Hoodie_LeftChest.png',
+        type: 'production_file',
+        url: '/src/assets/images/transfer_crest_pine_1798654304823.jpg',
+        aspectRatio: 1,
+        presetId: 'left_chest',
+        widthIn: 4,
+        notes: '4.0" wide crest · Align 3.5" from collar seam',
+      },
+      {
+        id: 'file-1048-back',
+        name: 'SO1048_Hoodie_FullBack.png',
+        type: 'production_file',
+        url: '/src/assets/images/transfer_varsity_back_1798654306065.jpg',
+        aspectRatio: 1.333,
+        presetId: 'full_back',
+        widthIn: 12.5,
+        notes: 'Lower platen slightly for hood bulk; 4.5" drop',
+      },
+    ],
+  },
+  {
+    id: 'job-so-1051',
+    code: 'YP-JOB:SO-1051',
+    orderNumber: 'SO-1051',
+    customerName: 'Northside Athletics',
+    jobTitle: '72× Team Warmup Shirts — Full Back',
+    garmentSummary: 'Sport-Tek ST350 · Charcoal',
+    source: 'yoprint_sample',
+    createdAt: '2026-12-30T07:45:00.000Z',
+    files: [
+      {
+        id: 'file-1051-back',
+        name: 'SO1051_AthleticDivision_Back.png',
+        type: 'production_file',
+        url: '/src/assets/images/transfer_varsity_back_1798654306065.jpg',
+        aspectRatio: 1.333,
+        presetId: 'full_back',
+        widthIn: 12.5,
+        notes: 'Low-temp poly transfer · 275°F, 15s',
+      },
+      {
+        id: 'file-1051-front',
+        name: 'SO1051_FrontBadge_Chest.png',
+        type: 'production_file',
+        url: '/src/assets/images/transfer_crest_pine_1798654304823.jpg',
+        aspectRatio: 1,
+        presetId: 'center_chest',
+        widthIn: 6.5,
+        notes: 'Youth sizes use 5.25" width',
+      },
+    ],
+  },
+];
+
+export function resolvePlaten(platenId: string, customW: number, customH: number): PlatenTemplate {
+  const found = PLATEN_TEMPLATES.find((p) => p.id === platenId) ?? PLATEN_TEMPLATES[0];
+  if (found.id === 'custom') {
+    return {
+      ...found,
+      widthIn: Math.max(3, Math.min(36, Number(customW) || 16)),
+      heightIn: Math.max(3, Math.min(36, Number(customH) || 20)),
+      name: `${Math.max(3, Math.min(36, Number(customW) || 16))}" × ${Math.max(3, Math.min(36, Number(customH) || 20))}" Custom`,
+    };
+  }
+  return found;
+}
+
+export function createInitialPressState(pressId: PressId): PressState {
+  const isA = pressId === 'A';
+  const art = isA ? INITIAL_ARTWORKS[0] : INITIAL_ARTWORKS[1];
+  const widthIn = isA ? 11 : 3.75;
+  const heightIn = Number((widthIn / art.aspectRatio).toFixed(2));
+  return {
+    pressId,
+    label: isA ? 'Press A — Left Bay' : 'Press B — Right Bay',
+    platenId: '16x20',
+    customPlatenW: 16,
+    customPlatenH: 20,
+    placement: {
+      artworkId: art.id,
+      artworkName: art.name,
+      artworkUrl: art.url,
+      widthIn,
+      heightIn,
+      xIn: isA ? 0 : 3.75,
+      yFromTopIn: 3.25,
+      rotationDeg: 0,
+      flipH: false,
+      flipV: false,
+      opacity: 0.92,
+      brightness: 1.05,
+      contrast: 1.12,
+      blendMode: 'screen',
+      presetId: isA ? 'full_front' : 'left_chest',
+      locked: false,
+    },
+    display: {
+      showGrid: true,
+      showHalfInchGrid: true,
+      showCenterCrosshair: true,
+      showCollarDropRuler: true,
+      showGarmentOutline: true,
+      showPlatenBorder: true,
+      showDimensionsLabel: true,
+      gridColor: isA ? '#f59e0b' : '#22d3ee',
+      gridOpacity: 0.72,
+      garmentType: 'tee',
+      blackout: false,
+    },
+    activeJobCode: isA ? 'YP-JOB:SO-1042' : 'YP-JOB:SO-1048',
+    activeJobTitle: isA ? 'Coastal Roasters Supply' : 'Timberline Trail Crew',
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function createInitialCalibration(pressId: PressId): ProjectorCalibration {
+  return {
+    pressId,
+    mountRotation: 0,
+    flipH: false,
+    flipV: false,
+    scalePct: 92,
+    offsetXpx: 0,
+    offsetYpx: 0,
+    corners: {
+      tl: { x: 0, y: 0 },
+      tr: { x: 0, y: 0 },
+      br: { x: 0, y: 0 },
+      bl: { x: 0, y: 0 },
+    },
+    showTestPattern: false,
+    showStatusBadge: true,
+    updatedAt: new Date().toISOString(),
+  };
+}

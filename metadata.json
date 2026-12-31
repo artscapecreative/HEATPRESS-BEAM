@@ -1,0 +1,6 @@
+{
+  "name": "PlatenBeam",
+  "description": "Dual heat press overhead projection and YoPrint QR code alignment console for apparel print shops.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
